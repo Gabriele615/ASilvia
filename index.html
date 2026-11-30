@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Silvia – testo e parafrasi interattivi</title>
+<style>
+  :root{
+    --bg:#f6f1e7; --card:#fffdf8; --ink:#2a2420; --muted:#7a6f63; --line:#e3d9c6;
+    --accent:#b4432b; --accent-ink:#fff; --dot:#c9b99c;
+    --fs:19px; --lh:1.8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1b1815; --card:#24201c; --ink:#f0e9dc; --muted:#a69a89; --line:#3a342d;
+           --accent:#e07a5f; --accent-ink:#1b1815; --dot:#6b6050; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font-family:Arial,Helvetica,sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+  header h1{font-family:Arial,Helvetica,sans-serif;font-size:2rem;margin:0 0 4px;letter-spacing:.2px}
+  header p{margin:0;color:var(--muted)}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 22px;padding:12px 14px;
+       background:var(--card);border:1px solid var(--line);border-radius:12px}
+  .bar .hint{flex:1 1 260px;font-size:.95rem}
+  button{font:inherit;font-size:.92rem;padding:7px 13px;border-radius:999px;border:1px solid var(--line);
+         background:transparent;color:var(--ink);cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+  .strofa{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 18px;overflow:hidden}
+  .strofa h2{margin:0;padding:8px 16px;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;
+             color:var(--muted);border-bottom:1px solid var(--line);font-weight:600}
+  .cols{display:grid;grid-template-columns:1fr 1fr}
+  .col{padding:16px 20px 18px}
+  .col + .col{border-left:1px solid var(--line)}
+  .col .lab{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .poem{font-family:Arial,Helvetica,sans-serif;font-size:var(--fs);line-height:var(--lh)}
+  .v{position:relative;padding-left:2px}
+  .v[data-n]::before{content:attr(data-n);position:absolute;left:-18px;top:.6em;font-family:Arial,sans-serif;
+                     font-size:.62rem;color:var(--muted)}
+  .para{font-family:Arial,Helvetica,sans-serif;font-size:var(--fs);line-height:var(--lh);margin:0}
+
+  .seg{cursor:pointer;border-radius:4px;padding:1px 0;
+       border-bottom:1px dotted var(--dot);
+       transition:background .12s,color .12s,opacity .12s;
+       -webkit-tap-highlight-color:transparent;outline:none}
+  .seg:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+  .seg.on{background:var(--accent)!important;color:var(--accent-ink);border-bottom-color:transparent;
+          box-shadow:0 0 0 3px var(--accent)}
+  .has-active .seg:not(.on){opacity:.5}
+
+  .c0{--h:12}.c1{--h:42}.c2{--h:95}.c3{--h:160}.c4{--h:195}.c5{--h:225}.c6{--h:275}.c7{--h:325}
+  .all .seg{background:hsl(var(--h) 70% 87%);border-bottom-color:transparent}
+  @media (prefers-color-scheme: dark){ .all .seg{background:hsl(var(--h) 38% 27%)} }
+
+
+  @media (max-width:760px){
+    .cols{grid-template-columns:1fr}
+    .col + .col{border-left:0;border-top:1px dashed var(--line)}
+    .col{padding:14px 16px 16px 26px}
+    header h1{font-size:1.6rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <header>
+    <h1>A Silvia</h1>
+    <p>Giacomo Leopardi, <i>Canti</i> · vv. 1–63 · testo e parafrasi</p>
+  </header>
+
+  <div class="bar">
+    <div class="hint"><b>Tocca</b> una parola (o un gruppo di parole) del testo o della parafrasi: la parte corrispondente dall'altra parte si illumina. Tocca ancora per spegnere.</div>
+    <button id="btnAll" aria-pressed="false" type="button">Colora tutte le corrispondenze</button>
+    <button id="btnMinus" type="button" aria-label="Riduci il testo">A−</button>
+    <button id="btnPlus" type="button" aria-label="Ingrandisci il testo">A+</button>
+    <button id="lhMinus" type="button" aria-label="Riduci l'interlinea">Interlinea −</button>
+    <button id="lhPlus" type="button" aria-label="Aumenta l'interlinea">Interlinea +</button>
+  </div>
+
+  <main id="main"></main>
+</div>
+
+<script>
+// Ogni segmento collegato è [id, testo]; le stringhe semplici sono testo non collegato.
+const STROFE = [
+  { titolo: "Prima strofa · vv. 1–6",
+    versi: [
+      [["s1","Silvia,"]," ",["s2","rimembri ancora"]],
+      [["s3","quel tempo della tua vita mortale,"]],
+      [["s4","quando"]," ",["s5","beltà"]," ",["s6","splendea"]],
+      [["s7","negli occhi tuoi"]," ",["s8","ridenti"]," ",["s9","e fuggitivi,"]],
+      [["s10","e tu, lieta e pensosa,"]," ",["s11","il limitare"]],
+      [["s12","di gioventù"]," ",["s13","salivi?"]]
+    ],
+    parafrasi: [
+      ["s1","Silvia,"]," ",["s2","ricordi ancora"]," ",
+      ["s3","quel tempo della tua vita mortale (la giovinezza),"]," ",
+      ["s4","quando"]," ",["s5","la bellezza"]," ",["s6","risplendeva"]," ",
+      ["s7","nei tuoi occhi"]," ",["s8","ridenti"]," ",["s9","e schivi,"]," ",
+      ["s10","e tu, lieta e riflessiva,"]," ",
+      ["s13","oltrepassavi"]," ",["s11","la soglia"]," ",["s12","della giovinezza?"]
+    ]
+  },
+  { titolo: "Seconda strofa · vv. 7–14",
+    versi: [
+      [["s14","Sonavan"]," ",["s15","le quiete"]],
+      [["s15","stanze,"]," ",["s16","e le vie dintorno,"]],
+      [["s17","al tuo perpetuo canto,"]],
+      [["s18","allor che"]," ",["s19","all'opre femminili"]," ",["s20","intenta"]],
+      [["s21","sedevi,"]," ",["s22","assai contenta"]],
+      [["s23","di quel vago avvenir"]," ",["s24","che in mente avevi."]],
+      [["s25","Era il maggio odoroso:"]," ",["s26","e tu solevi"]],
+      [["s28","così"]," ",["s27","menare"]," ",["s29","il giorno."]]
+    ],
+    parafrasi: [
+      ["s14","Risuonavano"]," ",["s15","le silenziose stanze"]," ",["s16","e le vie intorno"]," ",
+      ["s17","al tuo canto ininterrotto,"]," ",
+      ["s18","quando"]," ",["s21","sedevi"]," ",["s20","intenta"]," ",
+      ["s19","(a svolgere) i lavori femminili,"]," ",["s22","assai soddisfatta"]," ",
+      ["s23","di quel vago futuro"]," ",["s24","che avevi in mente."]," ",
+      ["s25","Era il maggio profumato"]," ",["s26","e tu eri solita"]," ",
+      ["s27","trascorrere"]," ",["s28","così"]," ",["s29","il giorno."]
+    ]
+  },
+  { titolo: "Terza strofa · vv. 15–27",
+    versi: [
+      [["s30","Io"]," ",["s31","gli studi leggiadri"]],
+      [["s32","talor"]," ",["s33","lasciando"]," ",["s34","e le sudate carte,"]],
+      [["s35","ove"]," ",["s36","il tempo mio primo"]],
+      [["s38","e di me"]," ",["s37","si spendea"]," ",["s38","la miglior parte,"]],
+      [["s39","d'in su i veroni"]," ",["s40","del paterno ostello"]],
+      [["s41","porgea gli orecchi"]," ",["s42","al suon della tua voce,"]],
+      [["s43","ed alla man veloce"]],
+      [["s44","che percorrea"]," ",["s45","la faticosa tela."]],
+      [["s46","Mirava"]," ",["s47","il ciel sereno,"]],
+      [["s48","le vie dorate"]," ",["s49","e gli orti,"]],
+      [["s50","e quinci"]," ",["s51","il mar da lungi,"]," ",["s52","e quindi"]," ",["s53","il monte."]],
+      [["s54","Lingua mortal"]," ",["s55","non dice"]],
+      [["s56","quel ch'io sentiva"]," ",["s57","in seno."]]
+    ],
+    parafrasi: [
+      ["s30","Io,"]," ",["s33","tralasciando"]," ",["s32","talvolta"]," ",
+      ["s31","gli studi graditi"]," ",["s34","e i lavori faticosi,"]," ",
+      ["s35","dove"]," ",["s37","si spendevano"]," ",
+      ["s36","il mio primo tempo (la giovinezza)"]," ",
+      ["s38","e la miglior parte di me (le mie forze migliori),"]," ",
+      ["s39","dai balconi"]," ",["s40","del palazzo paterno"]," ",
+      ["s41","porgevo le orecchie"]," ",["s42","al suono della tua voce"]," ",
+      ["s43","e (al rumore) della mano veloce"]," ",
+      ["s44","che percorreva"]," ",["s45","la faticosa tela."]," ",
+      ["s46","Osservavo"]," ",["s47","il cielo sereno,"]," ",["s48","le vie illuminate"]," ",
+      ["s49","e gli orti,"]," ",["s50","e da una parte"]," ",["s51","il mare da lontano,"]," ",
+      ["s52","e dall'altra"]," ",["s53","il monte."]," ",
+      ["s54","La lingua mortale (le parole umane)"]," ",["s55","non è in grado di dire"]," ",
+      ["s56","quello che io sentivo"]," ",["s57","nel cuore."]
+    ]
+  },
+  { titolo: "Quarta strofa · vv. 28–39",
+    versi: [
+      [["s58","Che pensieri soavi,"]],
+      [["s59","che speranze,"]," ",["s60","che cori,"]," ",["s61","o Silvia mia!"]],
+      [["s62","Quale allor"]," ",["s63","ci apparia"]],
+      [["s64","la vita umana e il fato!"]],
+      [["s65","Quando sovviemmi"]," ",["s66","di cotanta speme,"]],
+      [["s67","un affetto"]," ",["s68","mi preme"]],
+      [["s69","acerbo e sconsolato,"]],
+      [["s70","e tornami a doler"]," ",["s71","di mia sventura."]],
+      [["s72","O natura, o natura,"]],
+      [["s73","perché non rendi poi"]],
+      [["s74","quel che prometti allor?"]," ",["s75","perché di tanto"]],
+      [["s76","inganni i figli tuoi?"]]
+    ],
+    parafrasi: [
+      ["s58","Quali pensieri soavi (dolci),"]," ",["s59","quali speranze,"]," ",
+      ["s60","quali sentimenti,"]," ",["s61","oh mia Silvia!"]," ",
+      ["s62","Come allora"]," ",["s63","ci sembrava"]," ",["s64","la vita umana e il destino!"]," ",
+      ["s65","Quando mi ricordo"]," ",["s66","di una così grande speranza,"]," ",
+      ["s68","mi opprime"]," ",["s67","un sentimento"]," ",["s69","acerbo e sconsolato"]," ",
+      ["s70","e torno a compiangere"]," ",["s71","la mia sventura."]," ",
+      ["s72","O natura, o natura,"]," ",["s73","perché non restituisci poi"]," ",
+      ["s74","quello che prometti allora?"]," ",["s75","Perché così tanto"]," ",
+      ["s76","inganni i tuoi figli?"]
+    ]
+  },
+  { titolo: "Quinta strofa · vv. 40–48",
+    versi: [
+      [["s77","Tu"]," ",["s78","pria che"]," ",["s79","l'erbe"]," ",["s80","inaridisse"]," ",["s81","il verno,"]],
+      [["s82","da chiuso morbo"]," ",["s83","combattuta e vinta,"]],
+      [["s84","perivi,"]," ",["s85","o tenerella."]," ",["s86","E non vedevi"]],
+      [["s87","il fior degli anni tuoi;"]],
+      [["s88","non ti molceva il core"]],
+      [["s89","la dolce lode"]," ",["s90","or delle negre chiome,"]],
+      [["s91","or degli sguardi innamorati e schivi;"]],
+      [["s92","né teco"]," ",["s93","le compagne"]," ",["s94","ai dì festivi"]],
+      [["s95","ragionavan d'amore."]]
+    ],
+    parafrasi: [
+      ["s77","Tu,"]," ",["s78","prima che"]," ",["s81","l'inverno"]," ",["s80","inaridisse"]," ",["s79","le erbe,"]," ",
+      ["s83","consumata e sconfitta"]," ",["s82","da un morbo interno,"]," ",
+      ["s84","morivi"]," ",["s85","in tenera età."]," ",["s86","E non vedevi"]," ",
+      ["s87","il fiore dei tuoi anni,"]," ",["s88","non ti lusingava il cuore"]," ",
+      ["s89","la dolce lode"]," ",["s90","ora dei tuoi neri capelli,"]," ",
+      ["s91","ora dei tuoi sguardi innamorati e schivi;"]," ",
+      ["s92","né con te"]," ",["s93","le compagne"]," ",["s94","nei giorni di festa"]," ",
+      ["s95","parlavano d'amore."]
+    ]
+  },
+  { titolo: "Sesta strofa · vv. 49–63",
+    versi: [
+      [["s96","Anche"]," ",["s97","peria"]," ",["s98","fra poco"]],
+      [["s99","la speranza mia dolce:"]," ",["s100","agli anni miei"]],
+      [["s101","anche negaro i fati"]],
+      [["s102","la giovanezza."]," ",["s103","Ahi come,"]],
+      [["s104","come passata sei,"]],
+      [["s105","cara compagna dell'età mia nova,"]],
+      [["s106","mia lacrimata speme!"]],
+      [["s107","Questo è quel mondo?"]," ",["s108","questi"]],
+      [["s109","i diletti, l'amor,"]," ",["s110","l'opre,"]," ",["s111","gli eventi"]],
+      [["s112","onde cotanto ragionammo insieme?"]],
+      [["s113","Questa la sorte dell'umane genti?"]],
+      [["s114","All'apparir del vero"]],
+      [["s115","tu, misera, cadesti:"]," ",["s116","e con la mano"]],
+      [["s117","la fredda morte"]," ",["s118","ed una tomba ignuda"]],
+      [["s119","mostravi"]," ",["s120","di lontano."]]
+    ],
+    parafrasi: [
+      ["s96","Anche"]," ",["s99","la mia dolce speranza"]," ",["s97","moriva"]," ",["s98","di lì a poco:"]," ",
+      ["s100","ai miei anni"]," ",["s101","anche il destino negò"]," ",["s102","la giovinezza."]," ",
+      ["s103","Ahimè, come"]," ",["s104","sei svanita,"]," ",
+      ["s105","cara compagna della mia giovinezza,"]," ",
+      ["s106","mia speranza compianta!"]," ",
+      ["s107","È questo quel mondo?"]," ",["s108","Sono queste"]," ",
+      ["s109","le gioie, l'amore,"]," ",["s110","le attività operose,"]," ",["s111","gli avvenimenti"]," ",
+      ["s112","di cui parlammo tanto insieme?"]," ",
+      ["s113","Questa è la sorte degli esseri umani?"]," ",
+      ["s114","Al rivelarsi del vero (la cruda realtà),"]," ",
+      ["s115","tu, infelice, cadesti:"]," ",["s116","e con la mano"]," ",
+      ["s119","mi indicavi"]," ",["s120","da lontano"]," ",
+      ["s117","la fredda morte"]," ",["s118","e una tomba spoglia."]
+    ]
+  }
+];
+
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const cls = id => "c" + (parseInt(id.slice(1),10) % 8);
+const seg = s => typeof s === "string" ? esc(s)
+  : `<span class="seg ${cls(s[0])}" data-k="${s[0]}" tabindex="0" role="button">${esc(s[1])}</span>`;
+
+let verso = 0;
+const html = STROFE.map(st => {
+  const versi = st.versi.map(v => {
+    verso++;
+    const n = verso % 5 === 0 ? ` data-n="${verso}"` : "";
+    return `<div class="v"${n}>${v.map(seg).join("")}</div>`;
+  }).join("");
+  return `<section class="strofa">
+    <h2>${st.titolo}</h2>
+    <div class="cols">
+      <div class="col"><p class="lab">Testo</p><div class="poem">${versi}</div></div>
+      <div class="col"><p class="lab">Parafrasi</p><p class="para">${st.parafrasi.map(seg).join("")}</p></div>
+    </div>
+  </section>`;
+}).join("");
+document.getElementById("main").innerHTML = html;
+
+// --- interazione ---
+const root = document.getElementById("root");
+let sticky = null, hover = null;
+function paint(){
+  const id = sticky || hover;
+  root.classList.toggle("has-active", !!id);
+  document.querySelectorAll(".seg.on").forEach(e => e.classList.remove("on"));
+  if (id) document.querySelectorAll('.seg[data-k="'+id+'"]').forEach(e => e.classList.add("on"));
+}
+const keyOf = e => { const s = e.target.closest && e.target.closest(".seg"); return s ? s.dataset.k : null; };
+const main = document.getElementById("main");
+main.addEventListener("mouseover", e => { const k = keyOf(e); if (k !== hover){ hover = k; paint(); } });
+main.addEventListener("mouseleave", () => { hover = null; paint(); });
+main.addEventListener("click", e => {
+  const k = keyOf(e);
+  sticky = (k && k !== sticky) ? k : null;
+  hover = k;
+  paint();
+});
+main.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " "){ const k = keyOf(e); if (k){ e.preventDefault(); sticky = (k !== sticky) ? k : null; paint(); } }
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest(".seg") && !e.target.closest("button")){ sticky = null; hover = null; paint(); }
+});
+
+// --- controlli ---
+const btnAll = document.getElementById("btnAll");
+btnAll.addEventListener("click", () => {
+  const on = root.classList.toggle("all");
+  btnAll.setAttribute("aria-pressed", on ? "true" : "false");
+});
+let fs = 19;
+const setFs = n => { fs = Math.max(15, Math.min(28, n)); document.documentElement.style.setProperty("--fs", fs + "px"); };
+document.getElementById("btnPlus").addEventListener("click", () => setFs(fs + 2));
+document.getElementById("btnMinus").addEventListener("click", () => setFs(fs - 2));
+let lh = 1.8;
+const setLh = n => { lh = Math.max(1.4, Math.min(2.6, Math.round(n * 10) / 10)); document.documentElement.style.setProperty("--lh", lh); };
+document.getElementById("lhPlus").addEventListener("click", () => setLh(lh + 0.2));
+document.getElementById("lhMinus").addEventListener("click", () => setLh(lh - 0.2));
+</script>
+</body>
+</html>
